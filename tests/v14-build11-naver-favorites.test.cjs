@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
 const version=JSON.parse(fs.readFileSync(path.join(__dirname,'..','version.json'),'utf8'));
-assert.equal(version.build,'20270102.1515');
+assert.equal(version.build,'20270102.1520');
 assert.match(source,/function makeTrip\(title,from,to\)/);
 assert.doesNotMatch(source,/makeTrip\(title,from,to,alt/);
 assert.match(source,/delete trip\.alt;cleanedLegacyAlternates=true/);

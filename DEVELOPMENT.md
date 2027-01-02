@@ -1,3 +1,35 @@
+# JI BUS V1.5 Build 04 — 깔끔한 API 주소(Production 별칭) 교체
+
+작성일: 2027-01-02
+브랜치: `v1.5.4_judy` → `feature/v1.0`·`main` 동일 커밋 동기화
+기준: `origin/main` `fa6c627` (V1.5 Build 03)
+버전: **V1.5 Build 04** / 빌드 키 `20270102.1520`
+
+## 요청
+
+- API 기본 주소를 배포마다 바뀌는 주소에서 이미 동작을 확인한 Production 별칭 `https://ji-bus-api.vercel.app`으로 교체.
+
+## 변경 내용
+
+- `app.js`: `BUS_API_BASE`를 `https://ji-bus-api.vercel.app`으로 변경. `/api/bus`·`/api/temperature` 호출 경로와 앱 동작·화면 변경 없음.
+- `tests/v14-vercel-kma.test.cjs`: `BUS_API_BASE` 단언과 가짜 fetch 주입 주소를 새 별칭으로 교체.
+- 활성 코드·테스트·README에서 옛 주소(`ji-bus-api-siga0411-6093.vercel.app`)와 `siga0411` 표기 제거. 이력 문서 `docs/V1.4_Build09_VERCEL_KMA.md`의 Build 09 당시 주소 기록은 그대로 둠.
+- 버전·캐시 키: `version.json` `Build 04`/`20270102.1520`, `index.html` 표기·`?v=`·`current`, `manifest.json` 아이콘 쿼리, `README.md`, 기존 테스트 버전 단언 갱신. Build 03에서 Build 02 항목의 빌드 키가 잘못 덮어써진 `20270102.1515`를 원래 값 `20270102.1430`으로 복원.
+- 신규 `tests/v15-build04-api-alias.test.cjs`: 새 주소 계약, 활성 파일 내 옛 주소·`siga0411` 미존재, 빌드 키 일관성 검증.
+
+## 검증
+
+- `node --check app.js` PASS.
+- `tests/*.test.cjs` 30개 중 27개 PASS. 실패 3개(`migration`, `v13-badges`, `v13-gps-weather`)는 변경 전 `fa6c627`에서도 실패하던 기존 실패.
+- 신규 `tests/v15-build04-api-alias.test.cjs` PASS.
+- `GET https://ji-bus-api.vercel.app/api/health` → 200, `{"status":"ok","service":"ji-bus-api","tagoConfigured":true,"kmaConfigured":true}`.
+
+## 배포
+
+- `feature/v1.0`·`main` 동일 커밋 동기화 후 GitHub Pages 배포 확인. 이상 시 `fa6c627` 기준 revert.
+
+---
+
 # JI BUS V1.5 Build 03 — 정류장 검색 [찾기] 버튼·진행 팝업
 
 작성일: 2027-01-02

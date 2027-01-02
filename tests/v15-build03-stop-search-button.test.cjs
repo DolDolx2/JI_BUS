@@ -1,4 +1,4 @@
-// JI BUS V1.5 Build 03 — explicit [찾기] button / Enter stop search with the central progress modal.
+// JI BUS V1.5 Build 04 — explicit [찾기] button / Enter stop search with the central progress modal.
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
@@ -10,10 +10,10 @@ const version=JSON.parse(fs.readFileSync(path.join(root,'version.json'),'utf8'))
 
 // Static contracts.
 assert.equal(version.version,'V1.5');
-assert.equal(version.label,'Build 03');
-assert.equal(version.build,'20270102.1515');
-assert.match(html,/· Build 03<\/small>/);
-assert.match(html,/const current='20270102\.1515'/);
+assert.equal(version.label,'Build 04');
+assert.equal(version.build,'20270102.1520');
+assert.match(html,/· Build 04<\/small>/);
+assert.match(html,/const current='20270102\.1520'/);
 const controlStart=source.indexOf('function stopSearchControl(container,onChoose){');
 const controlEnd=source.indexOf('// Build 11: keep the physical travel order',controlStart);
 assert.ok(controlStart>0&&controlEnd>controlStart);
@@ -228,5 +228,5 @@ const progressTitle=()=>get('searchProgressTitle').textContent;
  assert.equal(app.getErrors().length,errorsBefore+1,'error recorded');
  assert.equal(app.toControl.button.disabled,false);
 
- console.log('JI BUS V1.5 Build 03 stop-search button, Enter, progress modal and cancel PASS');
+ console.log('JI BUS V1.5 Build 04 stop-search button, Enter, progress modal and cancel PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});

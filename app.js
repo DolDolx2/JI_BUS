@@ -66,7 +66,7 @@ function cancelSearchProgress(){
 }
 $('searchProgressCancel').onclick=cancelSearchProgress;
 
-const BUS_API_BASE='https://ji-bus-api-siga0411-6093.vercel.app';
+const BUS_API_BASE='https://ji-bus-api.vercel.app';
 async function api(service,method,params={},options={}){
  const u=new URL(BUS_API_BASE+'/api/bus');
  u.search=new URLSearchParams({service,method,...params});

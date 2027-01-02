@@ -1,4 +1,4 @@
-// V1.5 Build 03 — app icon v3, web manifest and build cache-key contract.
+// V1.5 Build 04 — app icon v3, web manifest and build cache-key contract.
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
@@ -8,15 +8,15 @@ const version=JSON.parse(load('version.json'));
 const html=load('index.html');
 const manifest=JSON.parse(load('manifest.json'));
 assert.equal(version.version,'V1.5');
-assert.equal(version.build,'20270102.1515');
-assert.equal(version.label,'Build 03');
-assert.match(html,/V1\.5 <span class="brandDescriptor">· 청주 실시간 버스 <\/span>· Build 03/);
-assert.match(html,/const current='20270102\.1515'/);
+assert.equal(version.build,'20270102.1520');
+assert.equal(version.label,'Build 04');
+assert.match(html,/V1\.5 <span class="brandDescriptor">· 청주 실시간 버스 <\/span>· Build 04/);
+assert.match(html,/const current='20270102\.1520'/);
 // Every head asset and icon link uses the same build key to bust caches.
 for(const ref of ['styles.css','ui-stabilization.css','diagnostics.js','manifest.json','favicon-32.png','favicon-16.png','icon-192.png','icon-180.png'])
  assert.ok(html.includes(ref+'?v='+version.build),ref+' must carry the build cache key');
-assert.match(html,/<link rel="manifest" href="manifest\.json\?v=20270102\.1515">/);
-assert.match(html,/<link rel="apple-touch-icon" sizes="180x180" href="icon-180\.png\?v=20270102\.1515">/);
+assert.match(html,/<link rel="manifest" href="manifest\.json\?v=20270102\.1520">/);
+assert.match(html,/<link rel="apple-touch-icon" sizes="180x180" href="icon-180\.png\?v=20270102\.1520">/);
 assert.match(html,/<meta name="apple-mobile-web-app-title" content="JI BUS">/);
 assert.equal(version.build,html.match(/const current='([^']+)'/)[1]);
 // PNG header helper: signature + IHDR dimensions and colour type.
@@ -53,4 +53,4 @@ for(const icon of manifest.icons){
 }
 // The maskable icon keeps safe padding around the artwork and is not a plain copy of icon-512.
 assert.ok(!pngInfo('icon-512.png').buf.equals(pngInfo('icon-maskable-512.png').buf));
-console.log('V1.5 Build 03 app icon, manifest and cache-key contract PASS');
+console.log('V1.5 Build 04 app icon, manifest and cache-key contract PASS');
