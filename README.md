@@ -8,6 +8,7 @@
 - 별도 서버·계정은 없으며 GitHub Pages에서 정적 파일로 서비스합니다.
 - 버스정보 API 인증키는 Vercel 중계 서버에서 관리합니다. 사용자는 별도 키를 입력하지 않습니다.
 - 위치 기반 스마트 추천과 날씨는 HTTPS, 브라우저 위치 권한 및 네트워크 연결이 필요합니다. 날씨의 지역명 표시는 브라우저에서 BigDataCloud 역지오코딩 API로 GPS 좌표를 전송해 처리합니다(위치 권한 허용 시). 좌표 및 변환된 지역명은 브라우저 저장소에 보존하지 않습니다.
+- 정류장 검색 결과의 `[동/읍/면]` 배지도 같은 BigDataCloud 무료 역지오코딩 API를 사용합니다. 정류장 좌표를 소수점 3자리(약 100m 격자)로 반올림한 키와 동/읍/면 이름만 `localStorage`(`ji-bus-stop-area-v1`)에 캐시하며 사용자 GPS 위치는 저장하지 않습니다.
 - 즐겨찾기와 최근 검색은 해당 브라우저의 `localStorage`(`ji-bus-v1`)에 보관됩니다. 기존 브라우저에 저장된 개인 TAGO API 키는 Build 09 첫 실행 시 제거됩니다. 서버에 사용자별 집계나 즐겨찾기를 저장하지 않습니다.
 
 ## 주요 기능
@@ -34,7 +35,7 @@ PIN은 사용 편의를 위한 **클라이언트 메뉴 진입 제한**일 뿐, 
 | `index.html` | 앱 화면, 인트로, 초기 스크립트 로딩 |
 | `styles.css` | 기존 공통 스타일과 라이트 테마 |
 | `ui-stabilization.css` | 컴팩트 카드 및 개발자 메뉴 스타일 |
-| `app.js` | 버스 검색·Vercel TAGO 중계 호출·기상청 기온/Open-Meteo 하늘 상태·지역명 |
+| `app.js` | 버스 검색·Vercel TAGO 중계 호출·기상청 기온/Open-Meteo 하늘 상태·지역명·정류장 동/읍/면 배지 |
 | `vercel-api/` | Vercel 중계 API: TAGO 버스정보 및 기상청 초단기실황 T1H |
 | `diagnostics.js` | 검색 진단 및 개발자 메뉴 |
 | `version.json` | 배포 버전 및 캐시 갱신 판단 |
@@ -61,6 +62,7 @@ Get-ChildItem .\tests\*.test.cjs | ForEach-Object { node $_.FullName }
 
 ## 버전
 
+- V1.5 Build 05: 정류장 검색 결과 3곳(스마트 추천 목적지, 직접 검색 출발·도착)의 그룹 버튼 앞에 `[동/읍/면]` 동네 배지 추가(예: `[강서2동] 푸르지오.우미린아파트 · 2개 위치`). 기존 BigDataCloud 무료 역지오코딩 API를 재사용하고(새 API 키 없음), 결과는 `localStorage`(`ji-bus-stop-area-v1`)에 약 100m 격자(`lat.toFixed(3),lon.toFixed(3)`)로 최대 300개 캐시. 캐시된 배지는 첫 렌더링에 즉시 표시, 미캐시 항목은 상위 최대 12개 그룹을 동시 3개씩 비동기 조회(4초 타임아웃, 실패 시 조용히 원래 이름만 표시). 검색 결과·`groupStops`·`samePhysicalStopPlace` 로직은 그대로. `version.json`·`index.html`·`manifest.json` 캐시 키를 `20270102.1524`로 갱신.
 - V1.5 Build 04: 버스·기온 API 기본 주소를 Vercel Production 별칭 `https://ji-bus-api.vercel.app`로 교체(기존 배포 주소 `ji-bus-api-siga0411-6093.vercel.app` 제거). 앱 화면·기능 변경 없음. `version.json`·`index.html`·`manifest.json` 캐시 키를 `20270102.1520`으로 갱신.
 - V1.5 Build 03: 정류장 검색 3곳(스마트 추천 목적지, 직접 검색 출발·도착)을 입력할 때마다 자동 검색하던 방식에서 **`[찾기]` 버튼 또는 Enter로 실행**하는 방식으로 변경. 검색 중에는 기존 중앙 진행 팝업(`역할=dialog`)이 표시되고 `검색 취소`로 요청을 중단할 수 있음. 입력만으로는 TAGO 정류장 API를 호출하지 않으며, 빈 검색어는 안내 문구만 표시. 입력창에 검색 키보드(`type=search`, `enterKeyHint=search`)와 44px 터치 영역의 `찾기` 버튼 추가, 플레이스홀더 `정류장 이름 입력 후 찾기`.
 - V1.5 Build 02: 새 앱 아이콘 v3(딥 네이비·화이트 셔틀버스, 로열블루 앞유리) 적용. `manifest.json` 신설, `apple-touch-icon`(180)·파비콘(32/16)·일반(512/192)·원형 마스크 안전 여백을 둔 maskable(512) 아이콘 추가. HTML 아이콘·매니페스트 링크, 스타일·스크립트, `version.json` 빌드 키를 `20270102.1430`으로 갱신. 검색·도착정보·날씨·개발자 진단 동작 변경 없음.
@@ -73,6 +75,6 @@ Get-ChildItem .\tests\*.test.cjs | ForEach-Object { node $_.FullName }
 - V1.4 Build 08: '오창대읍'을 공식 행정구역 명칭 '오창읍'으로 보정, 구 정보 사용 가능 시 표시
 - V1.4 Build 07: GPS 현재 위치의 동네/지역명을 날씨 카드에 표시, 날씨·지역명 API 각각의 실패 처리, 모바일 좁은 화면 보완
 - V1.4 Build 06: 검색 추천 비교, 진행 취소 안정화, UI 간소화, 개발자 진단 및 코드 분리
-- 버전 식별자: `20270102.1520`
+- 버전 식별자: `20270102.1524`
 
 디자인 및 개발 김정인

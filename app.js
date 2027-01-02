@@ -139,6 +139,118 @@ function showStopSearchState(host,message,failed=false){
  line.setAttribute('aria-live','polite');
  host.append(line);
 }
+/* V1.5 Build 05: [동/읍/면] neighborhood badge for stop search results.
+   Reuses the free BigDataCloud reverse-geocoding endpoint already used for the
+   weather region label (no API key). Lookups are cached in localStorage on a
+   ~100m grid (lat/lon rounded to 3 decimals) so repeat searches and nearby
+   platforms resolve synchronously with zero additional requests. */
+const STOP_AREA_CACHE_KEY='ji-bus-stop-area-v1';
+const STOP_AREA_MAX_ENTRIES=300;
+const STOP_AREA_MAX_GROUPS=12;
+const STOP_AREA_CONCURRENCY=3;
+const STOP_AREA_TIMEOUT_MS=4000;
+let stopAreaCache=null;
+const stopAreaInflight=new Map();
+function stopAreaCacheStore(){
+ if(stopAreaCache)return stopAreaCache;
+ try{
+  const parsed=JSON.parse(localStorage.getItem(STOP_AREA_CACHE_KEY)||'{}');
+  stopAreaCache=parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:{}
+ }catch{stopAreaCache={}}
+ return stopAreaCache
+}
+function stopAreaGridKey(stop){
+ const lat=Number(stop?.lat),lon=Number(stop?.lon);
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat===0||lon===0)return '';
+ if(lat< -90||lat>90||lon< -180||lon>180)return '';
+ return lat.toFixed(3)+','+lon.toFixed(3)
+}
+function stopAreaFromGeocode(data){
+ if(!data||typeof data!=='object')return '';
+ const clean=value=>{
+  if(typeof value!=='string')return '';
+  // BigDataCloud reports '오창대읍' for the administrative office; the legal name is '오창읍'.
+  return value.trim().replace(/\s+/g,' ').replace(/오창대읍/g,'오창읍')
+ };
+ const isArea=name=>name.length>1&&name.length<=12&&/(동|읍|면)$/.test(name);
+ const locality=clean(data.locality);
+ if(isArea(locality))return locality;
+ const administrative=Array.isArray(data.localityInfo?.administrative)?data.localityInfo.administrative:[];
+ const adminArea=administrative.slice().sort((a,b)=>(Number(b?.adminLevel)||0)-(Number(a?.adminLevel)||0))
+  .map(x=>clean(x?.name)).find(isArea);
+ if(adminArea)return adminArea;
+ const informative=Array.isArray(data.localityInfo?.informative)?data.localityInfo.informative:[];
+ return informative.map(x=>clean(x?.name)).find(isArea)||''
+}
+function readStopAreaCache(key){
+ if(!key)return '';
+ const value=stopAreaCacheStore()[key];
+ return typeof value==='string'?value:''
+}
+function writeStopAreaCache(key,label){
+ if(!key||!label)return;
+ const cache=stopAreaCacheStore();
+ cache[key]=label;
+ const keys=Object.keys(cache);
+ if(keys.length>STOP_AREA_MAX_ENTRIES)for(const old of keys.slice(0,keys.length-STOP_AREA_MAX_ENTRIES))delete cache[old];
+ try{localStorage.setItem(STOP_AREA_CACHE_KEY,JSON.stringify(cache))}catch{}
+}
+function stopGroupAreaKey(group){
+ for(const s of Array.isArray(group?.stops)?group.stops:[]){const key=stopAreaGridKey(s);if(key)return key}
+ return ''
+}
+function prependStopAreaBadge(button,area){
+ if(!button||!area)return;
+ if(button.querySelector?.('.stopAreaBadge'))return;
+ const badge=el('span','['+area+']','stopAreaBadge');
+ button.classList?.add('hasStopAreaBadge');
+ if(typeof button.prepend==='function')button.prepend(badge);else button.append(badge)
+}
+function stopAreaLookup(key){
+ const cached=readStopAreaCache(key);
+ if(cached)return Promise.resolve(cached);
+ if(stopAreaInflight.has(key))return stopAreaInflight.get(key);
+ const task=(async()=>{
+  const [lat,lon]=key.split(',');
+  const params=new URLSearchParams({latitude:lat,longitude:lon,localityLanguage:'ko'});
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),STOP_AREA_TIMEOUT_MS);
+  try{
+   const response=await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?'+params.toString(),{signal:controller.signal,cache:'no-store'});
+   if(!response.ok)return '';
+   const area=stopAreaFromGeocode(await response.json());
+   if(area)writeStopAreaCache(key,area);
+   return area
+  }catch{return ''}
+  finally{clearTimeout(timeout);stopAreaInflight.delete(key)}
+ })();
+ stopAreaInflight.set(key,task);
+ return task
+}
+async function enrichStopAreas(entries,isCurrent){
+ const groupsByKey=new Map();
+ for(const entry of entries){
+  if(!entry.key||readStopAreaCache(entry.key))continue;
+  if(!groupsByKey.has(entry.key)){
+   if(groupsByKey.size>=STOP_AREA_MAX_GROUPS)break;
+   groupsByKey.set(entry.key,[])
+  }
+  groupsByKey.get(entry.key).push(entry)
+ }
+ const queue=[...groupsByKey];
+ if(!queue.length)return;
+ let cursor=0;
+ const worker=async()=>{
+  while(cursor<queue.length){
+   const [key,list]=queue[cursor++];
+   if(!isCurrent())return;
+   const area=await stopAreaLookup(key);
+   if(!isCurrent())return;
+   if(area)for(const entry of list)prependStopAreaBadge(entry.button,area)
+  }
+ };
+ await Promise.all(Array.from({length:Math.min(STOP_AREA_CONCURRENCY,queue.length)},()=>worker()))
+}
 function stopSearchControl(container,onChoose){
  const input=el('input'),results=el('div',undefined,'results'),row=el('div',undefined,'stopSearchRow'),findButton=el('button','찾기','stopSearchButton');
  input.id=container.id==='otherFromResults'?'otherFromInput':container.id==='smartToResults'?'smartToInput':'otherToInput';
@@ -173,18 +285,24 @@ function stopSearchControl(container,onChoose){
    const groups=groupStops(await findStops(q));
    if(cancelled||token!==serial)return;
    results.replaceChildren();
+   const entries=[];
    for(const g of groups){
     const b=el('button',g.name+(g.stops.length>1?' · '+g.stops.length+'개 위치':''));
     b.type='button';
+    const key=stopGroupAreaKey(g);
+    const cached=readStopAreaCache(key);
+    if(cached)prependStopAreaBadge(b,cached);
     b.onclick=()=>{
      ++serial;
      onChoose(g.stops);
      input.value=g.name;
      results.replaceChildren()
     };
-    results.append(b)
+    results.append(b);
+    entries.push({group:g,button:b,key})
    }
    if(!groups.length)showStopSearchState(results,'일치하는 정류장을 찾지 못했습니다.');
+   else enrichStopAreas(entries,()=>!cancelled&&token===serial).catch(()=>{});
   }catch(e){
    if(cancelled||token!==serial)return;
    recordError(e,'정류장 검색');

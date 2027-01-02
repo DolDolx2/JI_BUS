@@ -1,3 +1,38 @@
+# JI BUS V1.5 Build 05 — 정류장 검색 결과 [동/읍/면] 동네 배지
+
+작성일: 2027-01-02
+브랜치: `v1.5.5_judy` → `feature/v1.0`·`main` 동일 커밋 동기화
+기준: `origin/main` `d79f339` (V1.5 Build 04)
+버전: **V1.5 Build 05** / 빌드 키 `20270102.1524`
+
+## 요청
+
+- 정류장 검색 결과에서 같은 이름의 아파트 정류장이 여러 개 나올 때 구분이 어려움.
+- 검색 결과 그룹 버튼 앞에 `[동/읍/면]` 배지 표시(예: `[강서2동] 푸르지오.우미린아파트 · 2개 위치`). 배포까지 진행.
+
+## 변경 내용
+
+- TAGO 정류장 응답에는 동/읍/면 필드가 없어 좌표에서 역지오코딩. 기존 날씨 지역명에 쓰는 무료 BigDataCloud `reverse-geocode-client`(`localityLanguage=ko`)를 새 API 키 없이 재사용.
+- 실측으로 `locality`가 행정 동/읍/면임을 확인: `36.6693,127.4610`→`강서2동`, `36.6328,127.4686`→`사창동`, `36.6090,127.4652`→`산남동`, `36.712,127.434`→`오창대읍`(→`오창읍` 보정), `36.6718,127.3813`→`옥산면`, 그 밖에 `오송읍`·`성안동`·`남이면`·`문의면`·`조치원읍`·`봉명2·송정동` 확인.
+- `app.js`: `stopAreaFromGeocode`(locality → administrative 최고 adminLevel → informative 순, 동/읍/면 없으면 `''`), `stopAreaGridKey`(`lat.toFixed(3)+','+lon.toFixed(3)` 약 100m 격자, 무효 좌표 무시), `ji-bus-stop-area-v1` localStorage 캐시(최대 300개, 성공한 값만 저장), `stopAreaLookup`(중복 요청 방지, 4초 타임아웃, 실패 시 조용히 무시), `enrichStopAreas`(상위 최대 12개 그룹, 동시 3개).
+- `stopSearchControl`: 기존 버튼·클릭·`onChoose`·`groupStops`·`samePhysicalStopPlace` 그대로. 캐시된 격자는 첫 렌더링에 배지를 동기적으로 prepend(네트워크 0회), 미캐시 항목은 진행 팝업을 닫은 뒤 비동기로 채움. `!cancelled && token === serial` 가드로 늦은 응답 차단. 실패 시 원래 정류장 이름만 표시.
+- `styles.css`: `.stopAreaBadge`(12px, weight 700, `margin-right:6px`, `flex-shrink:0`, 연한 하늘색 둥근 배지, 다크 테마 보정)와 `.results button.hasStopAreaBadge` flex/baseline 줄바꿈으로 320px 넘침 방지.
+- 버전·캐시 키: `version.json` `Build 05`/`20270102.1524`, `index.html` 표기·`?v=`·`current`, `manifest.json` 아이콘 쿼리, `README.md`(정류장 배지 캐시 설명 포함), 기존 테스트 버전 단언 갱신.
+- 신규 `tests/v15-build05-stop-area-badge.test.cjs`: 동/읍/면 추출, 격자 키, 캐시 0회 네트워크 동기 배지, 토큰 무효화 가드, HTTP/네트워크 실패 시 조용한 대체, 그룹 안전성, 12개·동시 3개·300개 제한 검증.
+- 상세 문서: `docs/V1.5_Build05_STOP_AREA_BADGE.md`.
+
+## 검증
+
+- `node --check app.js` PASS.
+- `tests/*.test.cjs` 31개 중 28개 PASS. 실패 3개(`migration`, `v13-badges`, `v13-gps-weather`)는 변경 전 `d79f339`에서도 실패하던 기존 실패.
+- 신규 `tests/v15-build05-stop-area-badge.test.cjs` PASS.
+
+## 배포
+
+- `feature/v1.0`·`main` 동일 커밋 동기화 후 GitHub Pages `pages-build-deployment` 성공 확인, `https://doldolx2.github.io/JI_BUS/`에서 `Build 05` 제공 확인. 이상 시 `d79f339` 기준 revert.
+
+---
+
 # JI BUS V1.5 Build 04 — 깔끔한 API 주소(Production 별칭) 교체
 
 작성일: 2027-01-02

@@ -464,3 +464,8 @@ button:disabled{opacity:.65}
 .stopSearchRow input[type="search"]{flex:1 1 auto;min-width:0;width:auto;margin:0;min-height:44px;padding:9px 11px}
 .stopSearchRow .stopSearchButton{flex:0 0 auto;min-height:44px;margin:0;padding:0 14px;white-space:nowrap;border-radius:10px;background:#176B9A;color:#FFFFFF;border:1px solid #176B9A;font-weight:750}
 .stopSearchRow .stopSearchButton:focus-visible{outline:3px solid #43A9D8;outline-offset:2px}
+
+/* V1.5 Build 05: [동/읍/면] neighborhood badge in front of stop search results. */
+.results button.hasStopAreaBadge{display:flex;align-items:baseline;flex-wrap:nowrap;min-width:0;overflow-wrap:anywhere}
+.stopAreaBadge{display:inline-block;flex:0 0 auto;flex-shrink:0;margin-right:6px;padding:1px 6px;border-radius:999px;background:#E1F0FA;border:1px solid #B9D9EE;color:#0B5C86;font-size:12px;font-weight:700;line-height:1.35;letter-spacing:-.01em;white-space:nowrap}
+:root[data-theme=dark] .stopAreaBadge{background:#164E63;border-color:#2B7FA3;color:#BAE6FD}
