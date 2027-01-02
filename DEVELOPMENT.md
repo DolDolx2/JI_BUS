@@ -1,3 +1,41 @@
+# JI BUS V1.5 Build 03 — 정류장 검색 [찾기] 버튼·진행 팝업
+
+작성일: 2027-01-02
+브랜치: `v1.5.3_judy` → `feature/v1.0`·`main` 동일 커밋 동기화
+기준: `origin/main` `bf6c79f` (V1.5 Build 02)
+버전: **V1.5 Build 03** / 빌드 키 `20270102.1515`
+
+## 요청
+
+- 스마트 추천 목적지 정류장 입력 시 자동 검색이 백그라운드에서 이뤄지는 느낌이라 어색함.
+- 정류장 이름을 다 입력한 뒤 `[찾기]` 버튼으로 검색하고 검색 중에는 중앙 진행 팝업을 표시.
+- 3곳(스마트 추천 목적지, 직접 검색 출발·도착) 모두 적용.
+
+## 변경 내용
+
+- `stopSearchControl`을 입력 즉시 300ms 디바운스 자동 검색에서 **`찾기` 버튼·Enter 실행**으로 변경.
+  - 입력칸 `type=search`, `enterKeyHint=search`, 플레이스홀더 `정류장 이름 입력 후 찾기`, 44px 높이의 `찾기` 버튼을 `.stopSearchRow`에 배치.
+  - `input` 이벤트에서는 이전 결과만 비우고 API를 호출하지 않음. 한글 IME 조합 중에도 호출 없음.
+  - 실행 시 `beginSearchProgress('‘검색어’ 정류장을 찾고 있습니다', onCancel)` 기존 모달(300ms 지연·취소) 사용. 검색 중 버튼 비활성화.
+  - 빈 검색어는 팝업 없이 `정류장 이름을 입력해 주세요.` 안내 후 입력칸 포커스.
+  - 취소 시 요청 중단·늦은 응답 무시 후 `정류장 검색을 취소했습니다.` 표시. 0건 `일치하는 정류장을 찾지 못했습니다.`, 오류 `정류장 검색 실패 · …`와 오류 기록.
+  - 결과 렌더링·`onChoose`·유사어 순위(`findStops`/`searchRank`)·동명 그룹·선택 후 입력 시 선택 해제는 기존과 동일.
+  - 15초 도착정보 갱신·날씨 갱신·`samePhysicalStopPlace` 배경 조회는 팝업을 띄우지 않음(변경 없음).
+- `styles.css`: `.stopSearchRow`, `.stopSearchRow input[type="search"]`, `.stopSearchButton` 추가(라이트 테마 `#176B9A`, 44px 터치 영역, 320px 넘침 방지, 포커스 링).
+- 버전·캐시 키: `version.json` `Build 03`/`20270102.1515`, `index.html` 표기·`?v=`·`current`, `manifest.json` 아이콘 쿼리, `README.md`, 기존 테스트 버전 단언 갱신.
+
+## 검증
+
+- `node --check app.js` PASS.
+- `tests/*.test.cjs` 29개 중 26개 PASS. 실패 3개(`migration`, `v13-badges`, `v13-gps-weather`)는 변경 전 `bf6c79f`에서도 실패하던 기존 실패.
+- 신규 `tests/v15-build03-stop-search-button.test.cjs` PASS: 입력만으로 API 미호출, 찾기 클릭·Enter 각 1회 호출, begin/end 모달, IME Enter 무시, 빈 검색어 검증, 3개 컨트롤 공통, 0건, 취소 후 늦은 응답 무시, 오류 기록.
+
+## 배포
+
+- `feature/v1.0`·`main` 동일 커밋 동기화 후 GitHub Pages 배포 확인. 이상 시 `bf6c79f` 기준 revert.
+
+---
+
 # JI BUS V1.3 Build 07 — 사용자 검색 진행 팝업 / 검색 취소
 
 개발 브랜치: `feature/v1.3-build07-search-progress`

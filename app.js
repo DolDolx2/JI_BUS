@@ -140,44 +140,74 @@ function showStopSearchState(host,message,failed=false){
  host.append(line);
 }
 function stopSearchControl(container,onChoose){
- const input=el('input'),results=el('div',undefined,'results');
+ const input=el('input'),results=el('div',undefined,'results'),row=el('div',undefined,'stopSearchRow'),findButton=el('button','찾기','stopSearchButton');
  input.id=container.id==='otherFromResults'?'otherFromInput':container.id==='smartToResults'?'smartToInput':'otherToInput';
- input.placeholder='정류장 이름 또는 일부 입력';
+ input.type='search';
+ input.enterKeyHint='search';
+ input.autocomplete='off';
+ input.placeholder='정류장 이름 입력 후 찾기';
  input.setAttribute('aria-label','정류장 이름 검색');
- container.append(input,results);
- let timer=0,serial=0;
- input.addEventListener('input',()=>{
-  clearTimeout(timer);
-  const token=++serial,q=input.value.trim();
+ findButton.type='button';
+ findButton.setAttribute('aria-label','정류장 찾기');
+ row.append(input,findButton);
+ container.append(row,results);
+ let serial=0;
+ async function runSearch(){
+  if(findButton.disabled)return;
+  const q=input.value.trim();
+  if(!q){
+   results.replaceChildren();
+   showStopSearchState(results,'정류장 이름을 입력해 주세요.');
+   input.focus();
+   return
+  }
+  const token=++serial;
+  let cancelled=false;
   results.replaceChildren();
-  if(!q)return;
-  showStopSearchState(results,'정류장 검색 중… 잠시만 기다려 주세요.');
-  timer=setTimeout(async()=>{
-   try{
-    const groups=groupStops(await findStops(q));
-    if(token!==serial)return;
-    results.replaceChildren();
-    for(const g of groups){
-     const b=el('button',g.name+(g.stops.length>1?' · '+g.stops.length+'개 위치':''));
-     b.type='button';
-     b.onclick=()=>{
-      ++serial;
-      clearTimeout(timer);
-      onChoose(g.stops);
-      input.value=g.name;
-      results.replaceChildren()
-     };
-     results.append(b)
-    }
-    if(!groups.length)showStopSearchState(results,'검색 결과가 없습니다. 다른 정류장 이름으로 검색해 주세요.');
-   }catch(e){
-    if(token===serial)showStopSearchState(results,'정류장 검색 실패 · '+e.message,true)
+  findButton.disabled=true;
+  const work=beginSearchProgress('‘'+q+'’ 정류장을 찾고 있습니다',()=>{
+   cancelled=true;
+   if(token===serial)showStopSearchState(results,'정류장 검색을 취소했습니다.')
+  });
+  try{
+   const groups=groupStops(await findStops(q));
+   if(cancelled||token!==serial)return;
+   results.replaceChildren();
+   for(const g of groups){
+    const b=el('button',g.name+(g.stops.length>1?' · '+g.stops.length+'개 위치':''));
+    b.type='button';
+    b.onclick=()=>{
+     ++serial;
+     onChoose(g.stops);
+     input.value=g.name;
+     results.replaceChildren()
+    };
+    results.append(b)
    }
-  },300)
+   if(!groups.length)showStopSearchState(results,'일치하는 정류장을 찾지 못했습니다.');
+  }catch(e){
+   if(cancelled||token!==serial)return;
+   recordError(e,'정류장 검색');
+   showStopSearchState(results,'정류장 검색 실패 · '+e.message,true)
+  }finally{
+   endSearchProgress(work);
+   if(token===serial)findButton.disabled=false
+  }
+ }
+ // Build 03: stop search only runs on [찾기] or Enter. Typing invalidates stale results without any API call.
+ input.addEventListener('input',()=>{
+  ++serial;
+  results.replaceChildren()
  });
- return {input,results,select(stops){
+ input.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;
+  e.preventDefault();
+  runSearch()
+ });
+ findButton.addEventListener('click',()=>runSearch());
+ return {input,button:findButton,results,select(stops){
   if(!stops?.length)return;
-  ++serial;clearTimeout(timer);input.value=stops[0].name;
+  ++serial;input.value=stops[0].name;
   results.replaceChildren();onChoose(stops)
  }}
 }

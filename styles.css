@@ -458,3 +458,9 @@ button:disabled{opacity:.65}
  .topbar #refresh svg{width:19px;height:19px}
 }
 
+
+/* V1.5 Build 03: explicit stop search row — input + 찾기 button with ≥44px touch targets. */
+.stopSearchRow{display:flex;align-items:stretch;gap:7px;margin:4px 0 8px}
+.stopSearchRow input[type="search"]{flex:1 1 auto;min-width:0;width:auto;margin:0;min-height:44px;padding:9px 11px}
+.stopSearchRow .stopSearchButton{flex:0 0 auto;min-height:44px;margin:0;padding:0 14px;white-space:nowrap;border-radius:10px;background:#176B9A;color:#FFFFFF;border:1px solid #176B9A;font-weight:750}
+.stopSearchRow .stopSearchButton:focus-visible{outline:3px solid #43A9D8;outline-offset:2px}

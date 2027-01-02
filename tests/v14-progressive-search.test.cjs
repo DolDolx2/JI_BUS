@@ -1,4 +1,4 @@
-// JI BUS V1.5 Build 02 — demand-driven direct/transfer search contracts
+// JI BUS V1.5 Build 03 — demand-driven direct/transfer search contracts
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -9,8 +9,8 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const css=fs.readFileSync(path.join(__dirname,'..','styles.css'),'utf8');
 const version=JSON.parse(fs.readFileSync(path.join(root,'version.json'),'utf8'));
 assert.equal(version.version,'V1.5');
-assert.equal(version.build,'20270102.1430');
-assert.match(html,/const current='20270102\.1430'/);
+assert.equal(version.build,'20270102.1515');
+assert.match(html,/const current='20270102\.1515'/);
 assert.match(html,/JI BUS V1\.5/);
 assert.match(css,/\.progressiveActions\{/);
 assert.match(app,/const progressiveActions=el\('div',undefined,'progressiveActions'\)/);
@@ -37,4 +37,4 @@ assert.match(app,/if\(!showAll&&candidates\.length\)break/);
 assert.match(app,/unique\.length>=\(smartState\.showAll\?5:1\)/);
 assert.match(app,/smartState\.showAll=showAll/);
 assert.match(app,/moreSmartButton\.hidden=showAll/);
-console.log('JI BUS V1.5 Build 02 progressive-search contracts PASS (24 checks)');
+console.log('JI BUS V1.5 Build 03 progressive-search contracts PASS (24 checks)');
