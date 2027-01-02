@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
 const version=JSON.parse(fs.readFileSync(path.join(__dirname,'..','version.json'),'utf8'));
-assert.equal(version.build,'20261123.1500');
+assert.equal(version.build,'20270102.1430');
 const a=source.indexOf('function vehicleIndex('),b=source.indexOf('function etaLabel(',a);
 const c=source.indexOf('function noArrivalVehicleStatus('),d=source.indexOf('function directCard(',c);
 assert(a>0&&b>a&&c>0&&d>c);
